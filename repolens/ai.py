@@ -18,7 +18,7 @@ def ask(model,payload,task,timeout):
         if len(data)>2_000_000: raise ValueError('AI response too large')
         return SENSITIVE_VALUE.sub('[redacted credential-like content]',json.loads(data)['response'])
 
-def enrich(report,root,model,max_requests,timeout,source=False):
+def enrich(report,root,model,max_requests,timeout,source=False,deep=False):
     if 'cloud' in model.lower(): raise ValueError('Choose an installed local model, not a cloud-tagged model.')
     report['ai_status']='Requested; metadata only' if not source else 'Requested; source excerpts explicitly enabled'
     remaining=max_requests
@@ -40,8 +40,9 @@ def enrich(report,root,model,max_requests,timeout,source=False):
         report['ai_status']+='; overview failed: '+type(e).__name__; return
     for f in report['files']:
         if remaining<=0: break
-        if not f['symbols'] and not f['facts'] and not f['schema']: continue
-        groups=[f['symbols'][i:i+12] for i in range(0,len(f['symbols']),12)] or [[]]
+        if not deep and not f['symbols'] and not f['facts'] and not f['schema']: continue
+        batch_size=1 if deep else 12
+        groups=[f['symbols'][i:i+batch_size] for i in range(0,len(f['symbols']),batch_size)] or [[]]
         for group in groups:
             if remaining<=0: break
             payload={k:f[k] for k in ('path','language','role','imports','routes','facts','schema')}; payload['symbols']=group

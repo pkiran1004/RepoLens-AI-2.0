@@ -1,4 +1,4 @@
-# RepoLens AI 2.0
+# RepoLens AI 3.0 — Advanced local project intelligence
 
 Local, read-only, multi-language repository analysis and onboarding report generator. Designed for developers, QA engineers, DevOps engineers and newcomers to a codebase.
 
@@ -112,6 +112,9 @@ repolens/engine.py      scanner, metadata, config, graphs, tests, scoring
 repolens/ai.py          optional loopback model integration
 repolens/diagrams.py    SVG and Mermaid generators
 repolens/report.py      HTML, Markdown, JSON and CSV generation
+repolens/advanced.py    Graph analytics, snapshots, evidence imports, search and exports
+repolens/explore.py     Saved-report question and impact explorer
+repolens/gui.py         Optional Tk desktop launcher
 tests/                 automated tests
 examples/polyglot/     multi-language sample repository
 ```
@@ -123,8 +126,85 @@ python -m unittest discover -s tests -v
 python -m repolens examples/polyglot --output sample-output --no-tree-sitter
 ```
 
-The nine included test methods cover 20 language samples, AST evidence, syntax failure, comment/string masking, dependency/SQL extraction, scan/export/secret-pattern filtering, mocked AI success/failure, overwrite prevention and HTML escaping. Baseline verified using Python 3.13 on Linux; Windows/macOS and optional native parsers/live AI are not verified here. CI runs Python 3.11 and 3.13 on Ubuntu and Windows when the project is pushed to GitHub Actions (workflow provided; not run here).
+The original nine test methods cover 20 language samples, AST evidence, syntax failure, comment/string masking, dependency/SQL extraction, scan/export/secret-pattern filtering, mocked AI success/failure, overwrite prevention and HTML escaping. Baseline verified using Python 3.13 on Linux; Windows/macOS and optional native parsers/live AI are not verified here. CI runs Python 3.11 and 3.13 on Ubuntu and Windows when the project is pushed to GitHub Actions (workflow provided; not run here).
 
-## Future development
+## Development direction
 
-Language-specific semantic analyzers (LSP/compiler APIs), reliable dependency resolution, ORM and OpenAPI parsing, runtime traces and verified sequence diagrams, actual coverage/SAST/dependency audit imports, opt-in execution in a hardened sandbox, incremental caching, richer file-level AI indexing, conversational UI, and a direct PDF renderer. These are not part of the current release.
+Language-specific semantic analyzers (LSP/compiler APIs), reliable dependency resolution, full ORM and OpenAPI parsing, verified runtime traces, dependency audits, incremental caching and a direct PDF renderer remain future work. See the v3 advanced features below for implemented changes.
+
+## Version 3.0 — advanced intelligence
+
+The original GitHub repository name is retained for compatibility. This release preserves the dependency-free v2 scanner and extends it without executing target code. Use Python 3.11+; all core additions use the standard library. The optional desktop launcher needs Tkinter (on some Linux distributions install the OS package `python3-tk`). No separate server, API key or database is required.
+
+### Choose the right analysis mode
+
+| Mode | Command / option | Purpose |
+|---|---|---|
+| Standard static scan | `python -m repolens PROJECT` | Offline structural evidence and 12 diagrams |
+| Extended inventory | `--include-unknown-text` | Bounded UTF-8 inventory for unrecognized extensions; binaries still skipped |
+| Local AI | `--ollama-model MODEL` | Explain extracted evidence |
+| AI with code excerpts | `--ai-source` | Explicit opt-in to transmit bounded source to trusted loopback model |
+| Deep AI | `--ai-deep` | One request per symbol plus inventory-only files, up to request budget; not unlimited |
+| Desktop | `python -m repolens.gui` | Choose directories and model, launch analyzer and open HTML |
+| Saved report explorer | `python -m repolens.explore REPORT_JSON QUESTION` | Search evidence without rereading project |
+
+```powershell
+python -m repolens "D:\Projects\MyApplication" --output "D:\Reports\MyApplication-v3" --include-unknown-text --impact "backend/service.py" --question "How does authentication work?"
+```
+
+For per-symbol AI onboarding, install a trusted local Ollama model first (see earlier section):
+
+```powershell
+python -m repolens "D:\Projects\MyApplication" --output "D:\Reports\MyApplication-ai" --ollama-model qwen2.5-coder:7b --ai-source --ai-deep --ai-max-requests 500 --ai-timeout 300
+```
+
+AI requests are sequential and the request budget can leave files unexplained. Source excerpts are truncated to existing bounds; do not assume a long function is fully explained. Up to ten explicit `--question` AI answers use a separate budget of one request per question. Reports remain useful without AI. Never use a model that forwards private data externally. The report may contain metadata and AI-generated text, so review it before sharing.
+
+### Language and project coverage
+
+In addition to the original twenty tested programming/scripting languages, the dependency-free extractor now has named declaration rules for Elixir, Erlang, Haskell, F#, OCaml, Visual Basic, Nim, Zig, Julia, Perl, Tcl, Solidity, GDScript, Fortran, VHDL, Verilog, Apex, shader code and Clojure. Each has a minimal extraction regression test, not comprehensive language conformance. Many are line-only candidates; bodies, types, imports, call graphs and parameters can be incomplete. Additional formats such as COBOL, Assembly, MATLAB/Objective-C, Bicep, Nix, CUE, Rego, Prisma, Razor, Thrift and templates are recognized at inventory level. Unknown text is opt-in. Binary executables, archives, encrypted or non-UTF-8 data and generated/dependency directories are not deeply analyzed. No claim of universal semantic support.
+
+Project profile candidates are based on manifests, languages and directory clues: web/frontend, backend, Python packages, JVM/Android, .NET, Node workspaces, Go/Rust/native, data/ML/notebooks, databases, IaC/platform, mobile, game/embedded/hardware, documentation and API contracts. A repository may match multiple profiles. GraphQL, Protobuf, OpenAPI, notebook cells, HTML IDs, CSS selector clues, Make/CMake targets and hardware declarations have metadata extractors. These are structural clues, not a verified runtime topology or an exhaustive parser.
+
+### Change intelligence and regression planning
+
+The report now includes candidate strongly connected dependency groups, top 30 dependency hotspots (direct and transitive consumers), exact normalized token fingerprint duplicate candidates and reverse-graph impact queries. `--impact` accepts an exact relative path, a symbol ID from the report or a symbol name; ambiguous names are returned separately. Graphs are approximate, so absence of a dependency is not proof of independence.
+
+```bash
+python -m repolens examples/polyglot --output baseline --impact backend/service.py
+# After changing the project, use the same scan filters and a new report directory.
+python -m repolens examples/polyglot --output changed --compare baseline/snapshot.json --impact backend/service.py
+python -m repolens.explore changed/report.json "service" --impact backend/service.py
+```
+
+Snapshots use SHA-256 of scanned file bytes, relative paths and scan settings, not stored source text. The comparison identifies added, changed, unchanged and currently absent files. Absent does not mean deleted; filters and scan limits can change. Fingerprint matches are review candidates, not semantic clones. The explorer uses keyword matching over extracted evidence, not embeddings, and loads reports up to 20 MB. With `--ollama-model MODEL`, an advisory answer is generated from matched metadata only.
+
+### Import actual test evidence
+
+RepoLens never executes untrusted target tests. Run tests separately in an authorized isolated environment, then supply existing results to the scanner:
+
+```bash
+python -m repolens /path/to/project -o qa-report --junit /path/to/junit.xml --cobertura /path/to/coverage.xml --lcov /path/to/lcov.info
+```
+
+Each file is optional and repeatable (maximum 20 MB per artifact). JUnit counts testcase elements; Cobertura uses root line totals; LCOV counts distinct source/line entries. XML DTD and entity declarations are rejected. No test messages or absolute LCOV paths are exported by the evidence importer. Imported results are displayed separately and are not verified for age or association with this revision. Generated tests remain proposed, not executed. `traceability.csv` maps proposals to source locations.
+
+### Additional exports and diagrams
+
+| Output | Contents |
+|---|---|
+| `snapshot.json` | File hashes and scan metadata for later comparison |
+| `sbom.cdx.json` | CycloneDX-format declared package-name inventory; no resolved versions, transitive completeness, or vulnerability assessment |
+| `findings.sarif` | SARIF-format candidate findings for review tools (note severity, no verified vulnerabilities) |
+| `dependency-hotspots.csv` | Dependency consumer metrics |
+| `traceability.csv` | Proposed test ID, source, level, priority and execution status |
+| `diagrams/dependency-cycles.*` | Candidate cycle groups |
+| `diagrams/change-impact.*` | Requested impact relationships |
+| `diagrams/test-traceability.*` | Test proposals mapped to source |
+| `diagrams/function-operations.*` | Function statement/operation clues, not runtime order |
+
+All previous exports remain. Use HTML **Print / Save PDF** for PDF export. SVG preview sizes are bounded; Mermaid sources preserve generated graph nodes and edges. No Graphviz, remote scripts, cloud AI, or target execution is required for baseline mode.
+
+### Validation and remaining limits
+
+Run `python -m unittest discover -s tests -v`. v3 adds eight test methods for the 19 additional declaration adapters, deep/cyclic graphs, impact, snapshot comparison, search, test artifact import, API/notebook evidence, duplicate fingerprinting, desktop argument construction and CLI export. Baseline verification: 17 test methods passed on Linux. The Tk GUI was not visually exercised in a desktop session; its command construction is tested. Live Ollama and optional Tree-sitter integrations remain unverified in this environment. CI is provided for Windows and Linux. No target commands, tests or builds run. There is no native compiler/LSP semantic indexing, dynamic tracing, automated remediation, resolved vulnerability scanner, actual benchmark, vector database, native PDF writer or universal language parser in this release. These require separate verified integrations. Treat estimates and static candidate relationships accordingly.

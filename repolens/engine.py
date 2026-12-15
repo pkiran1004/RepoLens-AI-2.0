@@ -1,5 +1,6 @@
 """Scanner, configuration evidence, candidate relationships and test recommendations."""
 import collections
+import hashlib
 import csv
 import fnmatch
 import json
@@ -18,7 +19,7 @@ SENSITIVE_VALUE=re.compile(r'(?i)(?:api[_-]?key|password|passwd|secret|access[_-
 MANIFEST={'package.json','requirements.txt','pyproject.toml','pom.xml','build.gradle','build.gradle.kts','go.mod','cargo.toml','gemfile','composer.json','pubspec.yaml','pipfile','dockerfile','compose.yaml','docker-compose.yml','docker-compose.yaml','compose.yml','jenkinsfile','makefile'}
 
 def sensitive(n):
-    n=n.lower(); return n.startswith('.env') or n in {'.npmrc','.pypirc','id_rsa','id_ed25519','kubeconfig','terraform.tfstate','.netrc'} or n.endswith(('.pem','.key','.p12','.pfx','.jks','.tfstate','.tfstate.backup')) or bool(SECRET.search(n))
+    n=n.lower(); return n.startswith('.env') or n in {'.npmrc','.pypirc','id_rsa','id_ed25519','kubeconfig','terraform.tfstate','.netrc'} or n.endswith(('.pem','.key','.p12','.pfx','.jks','.tfstate','.tfstate.backup','.tfvars','.tfvars.json')) or bool(SECRET.search(n))
 
 def is_test(path):
     p=Path(path); n=p.name.lower()
@@ -112,7 +113,8 @@ def configuration(text,path,lang):
         env+=re.findall(p,text)
     return deps,facts,schema,sorted(set(env)),notes
 
-def scan(root,out,max_files,max_bytes,enable_ts,ignore):
+def scan(root,out,max_files,max_bytes,enable_ts,ignore,include_unknown=False):
+    from .advanced import content_evidence, fingerprints
     files=[]; skips=collections.Counter(); findings=[]; dependencies=[]; total_seen=0
     for base,dirs,names in os.walk(root,followlinks=False):
         b=Path(base); kept=[]
@@ -125,6 +127,7 @@ def scan(root,out,max_files,max_bytes,enable_ts,ignore):
             total_seen+=1; p=b/name; rel=p.relative_to(root).as_posix()
             if p.is_symlink() or sensitive(name) or any(fnmatch.fnmatch(rel,g) or fnmatch.fnmatch(name,g) for g in ignore): skips['sensitive / linked / ignored files']+=1; continue
             n=name.lower(); lang=SPECIAL.get(n) or ('Docker' if n.startswith('dockerfile.') else None) or ('XML' if n.endswith('.csproj') else None) or LANG.get(p.suffix.lower())
+            if not lang and include_unknown: lang='Unknown text'
             if not lang: skips['unsupported extension']+=1; continue
             if len(files)>=max_files: skips['file limit']+=1; continue
             try:
@@ -138,7 +141,8 @@ def scan(root,out,max_files,max_bytes,enable_ts,ignore):
             except (OSError,UnicodeError): skips['unreadable / non-UTF-8']+=1; continue
             a=analyze(text,lang,p.suffix.lower(),enable_ts)
             deps,facts,schema,env,notes=configuration(text,rel,lang); dependencies.extend(deps)
-            f=dict(path=rel,language=lang,lines=len(text.splitlines()),nonblank_lines=sum(bool(x.strip()) for x in text.splitlines()),bytes=len(raw),role=classify(rel,lang),test=is_test(rel),manifest=n in MANIFEST or n.endswith('.csproj'),**a,facts=facts,schema=schema,env=env)
+            facts.extend(content_evidence(text,lang,rel))
+            f=dict(path=rel,language=lang,lines=len(text.splitlines()),nonblank_lines=sum(bool(x.strip()) for x in text.splitlines()),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),fingerprints=fingerprints(text,lang,a['symbols']) if a['symbols'] else [],role=classify(rel,lang),test=is_test(rel),manifest=n in MANIFEST or n.endswith('.csproj'),**a,facts=facts,schema=schema,env=env)
             f['notes']+=notes
             files.append(f)
             def issue(category,line,detail): findings.append(dict(file=rel,line=line,category=category,detail=detail))
@@ -210,8 +214,8 @@ def make_tests(files):
     add('Non-functional','Project-wide','Agree on performance, accessibility, reliability and security requirements; test applicable targets','Measured results satisfy agreed acceptance criteria.','P2')
     return out
 
-def build_report(root,out,max_files=3000,max_bytes=512000,enable_ts=True,ignore=()):
-    files,skips,findings,deps,total=scan(root,out,max_files,max_bytes,enable_ts,ignore)
+def build_report(root,out,max_files=3000,max_bytes=512000,enable_ts=True,ignore=(),include_unknown=False):
+    files,skips,findings,deps,total=scan(root,out,max_files,max_bytes,enable_ts,ignore,include_unknown)
     edges,calls,unresolved=relationships(files)
     for f in files:
         for s in f['symbols']: s['explanation']=explain(s)
@@ -225,4 +229,4 @@ def build_report(root,out,max_files=3000,max_bytes=512000,enable_ts=True,ignore=
         if x['category'] in {'Potential secret','Security review','Complexity review','Parse failure','Maintainability review'}: future.append(dict(evidence=f'{x["file"]}:{x["line"]}',recommendation=x['detail']))
     if unresolved: future.append(dict(evidence=f'{unresolved} unmatched/ambiguous/self call expressions',recommendation='Use language-native semantic tools or runtime traces to confirm call targets.'))
     future.append(dict(evidence='Static analysis only',recommendation='Establish runtime contracts, test coverage, dependency vulnerability scanning, performance baselines and project-specific product requirements before predicting readiness.'))
-    return dict(project=root.name,files=files,scanned_candidates=total,skips=skips,languages=dict(collections.Counter(f['language'] for f in files)),coverage=dict(collections.Counter(f['analysis'] for f in files)),findings=findings,dependencies=deps,module_edges=edges,call_edges=calls,unresolved_calls=unresolved,tests=make_tests(files),readiness=score,future=future,limits=dict(max_files=max_files,max_bytes=max_bytes,ignore=list(ignore),optional_parser=enable_ts),ai_status='Not requested',ai_files=[],ai_overview='')
+    return dict(project=root.name,files=files,scanned_candidates=total,skips=skips,languages=dict(collections.Counter(f['language'] for f in files)),coverage=dict(collections.Counter(f['analysis'] for f in files)),findings=findings,dependencies=deps,module_edges=edges,call_edges=calls,unresolved_calls=unresolved,tests=make_tests(files),readiness=score,future=future,limits=dict(max_files=max_files,max_bytes=max_bytes,ignore=list(ignore),optional_parser=enable_ts,include_unknown=include_unknown),ai_status='Not requested',ai_files=[],ai_overview='')

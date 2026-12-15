@@ -31,12 +31,35 @@ RULES={
  'Java':[C_FUNC], 'C#':[C_FUNC], 'C':[C_FUNC], 'C++':[C_FUNC], 'C/C++':[C_FUNC], 'Dart':[C_FUNC], 'Groovy':[C_FUNC],
 }
 RULES['Vue']=RULES['JavaScript']; RULES['Svelte']=RULES['JavaScript']
+# Additional adapter coverage; unsupported syntax stays explicitly heuristic.
+LANG.update({'.fs':'F#','.fsx':'F#','.vb':'Visual Basic','.ex':'Elixir','.exs':'Elixir','.erl':'Erlang','.hrl':'Erlang','.hs':'Haskell','.lhs':'Haskell','.clj':'Clojure','.cljs':'Clojure','.ml':'OCaml','.mli':'OCaml','.nim':'Nim','.zig':'Zig','.jl':'Julia','.m':'MATLAB / Objective-C','.mm':'Objective-C++','.pl':'Perl','.pm':'Perl','.tcl':'Tcl','.sol':'Solidity','.gd':'GDScript','.v':'Verilog','.sv':'Verilog','.vhd':'VHDL','.vhdl':'VHDL','.asm':'Assembly','.s':'Assembly','.f90':'Fortran','.f':'Fortran','.cob':'COBOL','.cpy':'COBOL','.adoc':'AsciiDoc','.pug':'Template','.j2':'Template','.jinja':'Template','.jinja2':'Template','.hbs':'Template','.ejs':'Template','.liquid':'Template','.less':'CSS','.sass':'CSS','.sln':'.NET solution','.fsproj':'XML','.vbproj':'XML','.plist':'XML','.gradle.kts':'Kotlin','.bicep':'Bicep','.nix':'Nix','.cue':'CUE','.rego':'Rego','.tfvars':'Terraform','.psm1':'PowerShell','.service':'Systemd','.conf':'Configuration','.csv':'CSV','.tsv':'TSV','.parquet':'Data file','.rmd':'R Markdown','.qmd':'Quarto','.puml':'PlantUML','.mmd':'Mermaid','.shader':'Shader','.glsl':'Shader','.hlsl':'Shader','.svelte':'Svelte','.sbt':'Scala','.tex':'LaTeX','.cmake':'CMake','.mjs':'JavaScript','.feature':'Gherkin','.robot':'Robot Framework','.cshtml':'Razor','.razor':'Razor','.abap':'ABAP','.apex':'Apex','.cls':'Apex','.prisma':'Prisma','.http':'HTTP requests','.rest':'HTTP requests','.thrift':'Thrift','.avsc':'Avro'})
+SPECIAL.update({'openapi.yaml':'OpenAPI','openapi.yml':'OpenAPI','openapi.json':'OpenAPI','swagger.yaml':'OpenAPI','swagger.yml':'OpenAPI','swagger.json':'OpenAPI','ansible.cfg':'Ansible','playbook.yml':'Ansible','playbook.yaml':'Ansible','kustomization.yaml':'Kubernetes','chart.yaml':'Kubernetes','project.godot':'Configuration','platformio.ini':'INI','justfile':'Make','rakefile':'Ruby','vagrantfile':'Ruby','build':'Bazel','build.bazel':'Bazel','workspace':'Bazel','workspace.bazel':'Bazel','module.bazel':'Bazel','meson.build':'Meson','authors':'Text','license':'Text','changelog':'Text','readme':'Text','notice':'Text','version':'Text','pipfile.lock':'Lockfile'})
+RULES.update({
+ 'Elixir':[r'(?m)^\s*defp?\s+(?P<name>'+ID+r')(?:\s*\((?P<params>[^()]*?)\))?'],
+ 'Erlang':[r'(?m)^\s*(?P<name>[a-z][\w]*)\s*\((?P<params>[^()]*?)\)\s*->'],
+ 'Haskell':[r'(?m)^(?P<name>[a-z][\w]*)\s*(?P<params>[^=:\n]*?)\s*=(?!=)'],
+ 'F#':[r'(?m)^\s*let\s+(?:rec\s+)?(?P<name>'+ID+r')\s+(?P<params>[^=\n]+)='],
+ 'OCaml':[r'(?m)^\s*let\s+(?:rec\s+)?(?P<name>'+ID+r')\s+(?P<params>[^=\n]+)='],
+ 'Visual Basic':[r'(?im)\b(?:Sub|Function)\s+(?P<name>'+ID+r')\s*\((?P<params>[^()]*?)\)'],
+ 'Nim':[r'(?m)^\s*(?:proc|func|method|iterator)\s+(?P<name>'+ID+r')\*?\s*\((?P<params>[^()]*?)\)'],
+ 'Zig':[r'\bfn\s+(?P<name>'+ID+r')\s*\((?P<params>[^()]*?)\)'],
+ 'Julia':[r'(?m)^\s*function\s+(?P<name>'+ID+r')\s*\((?P<params>[^()]*?)\)'],
+ 'Perl':[r'\bsub\s+(?P<name>'+ID+r')\s*(?:\((?P<params>[^()]*?)\))?'],
+ 'Tcl':[r'(?m)^\s*proc\s+(?P<name>'+ID+r')\s*\{(?P<params>[^{}]*?)\}'],
+ 'Solidity':[r'\bfunction\s+(?P<name>'+ID+r')\s*\((?P<params>[^()]*?)\)'],
+ 'GDScript':[r'(?m)^\s*func\s+(?P<name>'+ID+r')\s*\((?P<params>[^()]*?)\)'],
+ 'Fortran':[r'(?im)\b(?:function|subroutine)\s+(?P<name>'+ID+r')\s*\((?P<params>[^()]*?)\)'],
+ 'VHDL':[r'(?i)\b(?:function|procedure)\s+(?P<name>'+ID+r')\s*\((?P<params>[^()]*?)\)'],
+ 'Verilog':[r'(?m)\b(?:function|task)\s+(?:automatic\s+)?(?P<name>'+ID+r')\s*(?:\((?P<params>[^()]*?)\))?'],
+ 'Apex':[C_FUNC], 'Shader':[C_FUNC],
+ 'Clojure':[r'\(defn-?\s+(?P<name>[\w!?*-]+)\s*\[(?P<params>[^\]]*)\]'],
+})
 # Keep offsets/newlines, mask strings and comments so basic extraction does not match them.
 def mask(text,lang):
     # Single-line comments are language dependent; #include and PHP tags are not comments here.
     comments = [r'/\*[\s\S]*?\*/',r'//[^\n]*'] if lang not in {'Ruby','Shell','PowerShell','R','Lua','SQL'} else []
-    if lang in {'Ruby','Shell','PowerShell','R','PHP'}: comments.append(r'#[^\n]*')
-    if lang in {'Lua','SQL'}: comments.append(r'--[^\n]*')
+    if lang in {'Ruby','Shell','PowerShell','R','PHP','Elixir','Nim','Julia','Perl','Tcl','GDScript'}: comments.append(r'#[^\n]*')
+    if lang in {'Lua','SQL','Haskell','VHDL'}: comments.append(r'--[^\n]*')
     strings=[r'"(?:\\.|[^"\\])*"',r"'(?:\\.|[^'\\])*'",r'`(?:\\.|[^`\\])*`']
     return re.sub('|'.join(strings+comments),lambda m: ''.join('\n' if c=='\n' else ' ' for c in m.group()),text)
 
@@ -176,7 +199,7 @@ def heuristic(text,lang):
             if nm in CONTROL or key in found: continue
             found.add(key); end=m.end(); b=mtext.find('{',m.end()-1,min(len(mtext),m.end()+320))
             # Only use a brace if no statement delimiter precedes it; Ruby/Lua are line-only candidates.
-            if lang not in {'Ruby','Lua','R'} and b>=0 and b in pairs and not re.search(r'[;}]',mtext[m.end():b]): end=pairs[b]
+            if lang not in {'Ruby','Lua','R','Elixir','Erlang','Haskell','F#','OCaml','Visual Basic','Nim','Julia','GDScript','Fortran','VHDL','Verilog','Clojure'} and b>=0 and b in pairs and not re.search(r'[;}]',mtext[m.end():b]): end=pairs[b]
             elif end==m.end():
                 nl=mtext.find('\n',m.end()); end=len(mtext) if nl<0 else nl
             body=mtext[m.end():end]; params=[]

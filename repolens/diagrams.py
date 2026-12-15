@@ -73,4 +73,30 @@ def generate(report,out):
             for j,fact in enumerate(f['facts']):
                 v=f'F{i}X{j}'; depn[v]=fact['kind']+': '+fact['name']; dee.append((k,v))
     add('deployment-evidence','Build, deployment and configuration evidence',depn,dee)
+    if 'advanced' in report:
+        groups=report['advanced']['graph']['cycles']; n={}; e=[]
+        for i,group in enumerate(groups):
+            k=f'C{i}'; n[k]=f'Cycle group {i+1}'
+            for j,path in enumerate(group):
+                v=f'C{i}F{j}'; n[v]=path; e.append((k,v))
+        add('dependency-cycles','Candidate cyclic dependency groups',n,e)
+        n={}; e=[]
+        for i,result in enumerate(report['advanced']['impacts']):
+            for j,match in enumerate(result['matches']):
+                k=f'I{i}M{j}'; n[k]=match['target']
+                for q,file in enumerate(match['impacted_files']):
+                    v=f'I{i}M{j}F{q}'; n[v]=file; e.append((k,v))
+        add('change-impact','Potential downstream change impact',n,e)
+        n={}; e=[]; refs={}
+        for i,t in enumerate(report['tests']):
+            k=refs.setdefault(t['source'],f'R{len(refs)}'); n[k]=t['source']; v=f'Q{i}'; n[v]=t['id']+' '+t['level']; e.append((k,v))
+        add('test-traceability','Proposed tests mapped to source evidence',n,e)
+        n={}; e=[]
+        for f in files:
+            for s in f['symbols']:
+                if not s.get('steps'): continue
+                k=s['id']; n[k]=f'{f["path"]}: {s["name"]}'
+                for j,step in enumerate(s['steps']):
+                    v=f'{k}O{j}'; n[v]=str(step['line'])+' '+step['operation']; e.append((k,v))
+        add('function-operations','Detected function operations (not execution order)',n,e)
     return results

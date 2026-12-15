@@ -35,7 +35,7 @@ def csv_write(path,rows,fields):
         w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows({k:safe(r.get(k,'')) for k in fields} for r in rows)
 
 def render(r,out):
-    d=Document(); fs=r['files']; syms=[(f,s) for f in fs for s in f['symbols']]; tests=[f for f in fs if f['test']]; title='RepoLens AI 2.0 — '+r['project']; d.heading(title,1)
+    d=Document(); fs=r['files']; syms=[(f,s) for f in fs for s in f['symbols']]; tests=[f for f in fs if f['test']]; title='RepoLens AI 3.0 — '+r['project']; d.heading(title,1)
     d.para('Local read-only repository analysis. Facts are bounded by scanned files. Python AST and optional syntax trees extract declarations; heuristics are approximate. No project source, commands, dependencies or tests were executed. Graphs are not verified runtime traces. AI output is advisory and may be wrong. Do not distribute reports without inspecting them for confidential metadata.')
     d.heading('Executive overview'); d.para(f'{len(fs)} files analyzed · {sum(f["lines"] for f in fs)} physical lines · {len(syms)} symbol candidates · {len(tests)} test-like files · {len(r["tests"])} proposed test scenarios · {len(r["findings"])} review findings.')
     d.table(['Language','Files','Lines','Symbols'],[(k,v,sum(f['lines'] for f in fs if f['language']==k),sum(len(f['symbols']) for f in fs if f['language']==k)) for k,v in r['languages'].items()]); d.para('Business purpose is not automatically verified by static analysis. Use the README, requirements and AI narrative (if enabled) to confirm it.')
@@ -66,6 +66,26 @@ def render(r,out):
     d.heading('Project-specific test case catalog'); d.table(['ID','Priority','Level','Source','Scenario','Expected result','Status'],[(x['id'],x['priority'],x['level'],x['source'],x['scenario'],x['expected'],x['status']) for x in r['tests']]); d.para('Expected results are generic contract placeholders until verified. Export test-cases.csv for test management.')
     d.heading('Readiness evidence index and future scope'); sc=r['readiness']; d.para(f'Artifact evidence index: {sc["percent"] if sc["percent"] is not None else "unknown"}'+('%' if sc['percent'] is not None else '')+f' ({sc["earned"]}/{sc["available"]} available points). '+sc['meaning']); d.table(['Signal','Weight','Status'],[(s['signal'],s['weight'],s['status']) for s in sc['signals']]); d.table(['Evidence','Recommended next action'],[(x['evidence'],x['recommendation']) for x in r['future']]); d.para('Product potential, scalability, business value, performance and actual release readiness are not inferable from file presence alone.')
     d.heading('Interview preparation and troubleshooting'); d.table(['Question','Where to investigate'],[('What problem does this project solve?','README, requirements, entry points'),('What happens when the application starts?','Entry points, call graph, deployment configuration'),('How do components communicate?','Imports, routes and module graph'),('How is data stored?','SQL schema and model files'),('How would you test a failure?','Test case catalog, branch indicators, existing tests'),('How is the project deployed and rolled back?','CI/CD, Docker and IaC evidence'),('What would you improve first?','Review findings, future scope and requirements')]); d.para('If startup fails, verify runtime versions, dependency installation, environment variables, ports and logs in an isolated environment. If a route fails, confirm registration and input contract. If a test fails, isolate the fixture and compare actual behavior with the agreed contract.')
+    if 'advanced' in r:
+        a=r['advanced']; d.heading('Advanced project intelligence'); d.para('Project profile candidates: '+', '.join(a['profiles']))
+        d.para(a['graph']['caveat']); d.table(['File','Direct dependents','Imports','Transitive dependents'],[(x['file'],x['direct_dependents'],x['imports'],x['transitive_dependents']) for x in a['graph']['hotspots']])
+        d.heading('Dependency cycles',3); d.table(['Cycle members (candidate SCC)'],[(x,) for x in a['graph']['cycles']])
+        d.heading('Normalized duplicate candidates',3); d.para('Equal token fingerprints after comment/string masking; not semantic duplication. Review before refactoring.'); d.table(['Matching declarations'],[(x,) for x in a['duplicate_candidates']])
+        d.heading('Change impact analysis',3)
+        for i in a['impacts']:
+            d.para(i['query']+' — '+i['caveat']); d.table(['Target','Kind','Potentially affected files','Potentially affected symbols'],[(x['target'],x['kind'],x['impacted_files'],x['impacted_symbols']) for x in i['matches']])
+        d.heading('Snapshot comparison',3)
+        if a['comparison']:
+            c=a['comparison']; d.para(c['caveat']+' Matching project name and limits: '+str(c['comparable'])); d.table(['Status','File'],[(k,x) for k in ('added','absent','changed') for x in c[k]]); d.para('Unchanged files: '+str(c['unchanged']))
+        else: d.para('No earlier snapshot supplied. Use snapshot.json for a future comparison.')
+        d.heading('Imported test and coverage evidence',3)
+        for e in a['imported_evidence']: d.table(['Metric','Imported value'],e.items())
+        if not a['imported_evidence']: d.para('No existing test or coverage result files supplied. Actual test and coverage results are unknown.')
+        d.para('Additional exports: snapshot.json, sbom.cdx.json (declared package-name inventory, not a resolved SBOM), dependency-hotspots.csv, traceability.csv, findings.sarif.')
+    if r.get('questions'):
+        d.heading('Project questions and source-linked search')
+        for q in r['questions']:
+            d.heading(q['question'],3); d.table(['File','Line range','Symbol','Evidence'],[(h['file'],f'{h["line"]}–{h["end"]}',h['symbol'],h['evidence']) for h in q['hits']]); d.para(q['answer'] or 'No AI answer requested or available; keyword matches only.')
     d.heading('Optional local AI explanations'); d.para(r['ai_status']);
     if r['ai_overview']: d.heading('AI project narrative',3); d.para(r['ai_overview'])
     for a in r['ai_files']: d.heading(a['file']+' — '+', '.join(a['symbols']),3); d.para(a['text'])
