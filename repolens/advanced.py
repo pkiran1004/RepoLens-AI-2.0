@@ -265,7 +265,7 @@ def write_exports(report,out):
     # SARIF candidates for compatible review tools; never report confirmed vulnerabilities.
     rules=sorted({x['category'] for x in report['findings']})
     from urllib.parse import quote
-    sarif={'version':'2.1.0','$schema':'https://json.schemastore.org/sarif-2.1.0.json','runs':[{'tool':{'driver':{'name':'RepoLens AI','version':'3.0.0','rules':[{'id':f'REPOLENS-{i:03}','name':name} for i,name in enumerate(rules)]}},'results':[{'ruleId':f'REPOLENS-{rules.index(x["category"]):03}','level':'note','message':{'text':x['detail']},'locations':[{'physicalLocation':{'artifactLocation':{'uri':quote(x['file'],safe='/')},'region':{'startLine':max(1,x['line'])}}}]} for x in report['findings']]}]}
+    sarif={'version':'2.1.0','$schema':'https://json.schemastore.org/sarif-2.1.0.json','runs':[{'tool':{'driver':{'name':'RepoLens AI','version':'2.0.0','rules':[{'id':f'REPOLENS-{i:03}','name':name} for i,name in enumerate(rules)]}},'results':[{'ruleId':f'REPOLENS-{rules.index(x["category"]):03}','level':'note','message':{'text':x['detail']},'locations':[{'physicalLocation':{'artifactLocation':{'uri':quote(x['file'],safe='/')},'region':{'startLine':max(1,x['line'])}}}]} for x in report['findings']]}]}
     (out/'findings.sarif').write_text(json.dumps(sarif,indent=2),encoding='utf-8')
     from .report import csv_write
     csv_write(out/'dependency-hotspots.csv',adv['graph']['hotspots'],['file','direct_dependents','imports','transitive_dependents'])

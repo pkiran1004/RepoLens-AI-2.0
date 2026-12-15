@@ -35,7 +35,7 @@ def csv_write(path,rows,fields):
         w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows({k:safe(r.get(k,'')) for k in fields} for r in rows)
 
 def render(r,out):
-    d=Document(); fs=r['files']; syms=[(f,s) for f in fs for s in f['symbols']]; tests=[f for f in fs if f['test']]; title='RepoLens AI 3.0 — '+r['project']; d.heading(title,1)
+    d=Document(); fs=r['files']; syms=[(f,s) for f in fs for s in f['symbols']]; tests=[f for f in fs if f['test']]; title='RepoLens AI 2.0 — '+r['project']; d.heading(title,1)
     d.para('Local read-only repository analysis. Facts are bounded by scanned files. Python AST and optional syntax trees extract declarations; heuristics are approximate. No project source, commands, dependencies or tests were executed. Graphs are not verified runtime traces. AI output is advisory and may be wrong. Do not distribute reports without inspecting them for confidential metadata.')
     d.heading('Executive overview'); d.para(f'{len(fs)} files analyzed · {sum(f["lines"] for f in fs)} physical lines · {len(syms)} symbol candidates · {len(tests)} test-like files · {len(r["tests"])} proposed test scenarios · {len(r["findings"])} review findings.')
     d.table(['Language','Files','Lines','Symbols'],[(k,v,sum(f['lines'] for f in fs if f['language']==k),sum(len(f['symbols']) for f in fs if f['language']==k)) for k,v in r['languages'].items()]); d.para('Business purpose is not automatically verified by static analysis. Use the README, requirements and AI narrative (if enabled) to confirm it.')

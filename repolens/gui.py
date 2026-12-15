@@ -24,7 +24,7 @@ def main():
         root=tk.Tk()
     except Exception as e:
         print('Desktop interface unavailable; use python -m repolens. '+type(e).__name__,file=sys.stderr); return 1
-    root.title('RepoLens AI 3.0 — Local Project Analyzer'); root.geometry('820x520')
+    root.title('RepoLens AI 2.0 — Local Project Analyzer'); root.geometry('820x520')
     frame=ttk.Frame(root,padding=18); frame.pack(fill='both',expand=True); frame.columnconfigure(1,weight=1); frame.rowconfigure(8,weight=1)
     project=tk.StringVar(); output=tk.StringVar(str(Path.cwd()/('repolens-report-'+datetime.now().strftime('%Y%m%d-%H%M%S')))); model=tk.StringVar(); source=tk.BooleanVar(); unknown=tk.BooleanVar(); events=queue.Queue(); state={'report':None,'process':None,'running':False}
     def choose(var):

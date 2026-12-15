@@ -1,4 +1,4 @@
-# RepoLens AI 3.0 — Advanced local project intelligence
+# RepoLens AI 2.0 — Advanced local project intelligence
 
 Local, read-only, multi-language repository analysis and onboarding report generator. Designed for developers, QA engineers, DevOps engineers and newcomers to a codebase.
 
@@ -130,9 +130,9 @@ The original nine test methods cover 20 language samples, AST evidence, syntax f
 
 ## Development direction
 
-Language-specific semantic analyzers (LSP/compiler APIs), reliable dependency resolution, full ORM and OpenAPI parsing, verified runtime traces, dependency audits, incremental caching and a direct PDF renderer remain future work. See the v3 advanced features below for implemented changes.
+Language-specific semantic analyzers (LSP/compiler APIs), reliable dependency resolution, full ORM and OpenAPI parsing, verified runtime traces, dependency audits, incremental caching and a direct PDF renderer remain future work. See the advanced features below for implemented changes.
 
-## Version 3.0 — advanced intelligence
+## Version 2.0 — advanced intelligence
 
 The original GitHub repository name is retained for compatibility. This release preserves the dependency-free v2 scanner and extends it without executing target code. Use Python 3.11+; all core additions use the standard library. The optional desktop launcher needs Tkinter (on some Linux distributions install the OS package `python3-tk`). No separate server, API key or database is required.
 
@@ -149,7 +149,7 @@ The original GitHub repository name is retained for compatibility. This release 
 | Saved report explorer | `python -m repolens.explore REPORT_JSON QUESTION` | Search evidence without rereading project |
 
 ```powershell
-python -m repolens "D:\Projects\MyApplication" --output "D:\Reports\MyApplication-v3" --include-unknown-text --impact "backend/service.py" --question "How does authentication work?"
+python -m repolens "D:\Projects\MyApplication" --output "D:\Reports\MyApplication-v2" --include-unknown-text --impact "backend/service.py" --question "How does authentication work?"
 ```
 
 For per-symbol AI onboarding, install a trusted local Ollama model first (see earlier section):
@@ -207,4 +207,4 @@ All previous exports remain. Use HTML **Print / Save PDF** for PDF export. SVG p
 
 ### Validation and remaining limits
 
-Run `python -m unittest discover -s tests -v`. v3 adds eight test methods for the 19 additional declaration adapters, deep/cyclic graphs, impact, snapshot comparison, search, test artifact import, API/notebook evidence, duplicate fingerprinting, desktop argument construction and CLI export. Baseline verification: 17 test methods passed on Linux. The Tk GUI was not visually exercised in a desktop session; its command construction is tested. Live Ollama and optional Tree-sitter integrations remain unverified in this environment. CI is provided for Windows and Linux. No target commands, tests or builds run. There is no native compiler/LSP semantic indexing, dynamic tracing, automated remediation, resolved vulnerability scanner, actual benchmark, vector database, native PDF writer or universal language parser in this release. These require separate verified integrations. Treat estimates and static candidate relationships accordingly.
+Run `python -m unittest discover -s tests -v`. The advanced edition adds eight test methods for the 19 additional declaration adapters, deep/cyclic graphs, impact, snapshot comparison, search, test artifact import, API/notebook evidence, duplicate fingerprinting, desktop argument construction and CLI export. Baseline verification: 17 test methods passed on Linux. The Tk GUI was not visually exercised in a desktop session; its command construction is tested. Live Ollama and optional Tree-sitter integrations remain unverified in this environment. CI is provided for Windows and Linux. No target commands, tests or builds run. There is no native compiler/LSP semantic indexing, dynamic tracing, automated remediation, resolved vulnerability scanner, actual benchmark, vector database, native PDF writer or universal language parser in this release. These require separate verified integrations. Treat estimates and static candidate relationships accordingly.
