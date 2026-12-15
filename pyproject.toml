@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "repolens-local"
+version = "2.0.0"
+requires-python = ">=3.11"
+description = "Local read-only polyglot project analyzer"
+[project.scripts]
+repolens = "repolens.__main__:main"
+[tool.setuptools.packages.find]
+include = ["repolens*"]

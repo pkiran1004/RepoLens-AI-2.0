@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+repolens-report-*/
+example-report/
+smoke-report/
+*.egg-info/
+dist/
+build/

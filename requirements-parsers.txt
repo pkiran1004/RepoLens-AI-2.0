@@ -1,0 +1,14 @@
+# Optional modern tree-sitter bindings. Python AST and fallback work without these.
+# Install on a platform with compatible wheels; packages are not bundled.
+tree-sitter>=0.25,<0.26
+tree-sitter-javascript
+tree-sitter-typescript
+tree-sitter-java
+tree-sitter-go
+tree-sitter-c-sharp
+tree-sitter-c
+tree-sitter-cpp
+tree-sitter-rust
+tree-sitter-ruby
+tree-sitter-php
+tree-sitter-bash
